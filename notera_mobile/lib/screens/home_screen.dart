@@ -1,40 +1,53 @@
 import 'package:flutter/material.dart';
 import 'package:notera_mobile/screens/song_list_screen.dart';
 
+import 'recognition_screen.dart';
+
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Notera'),
-      ),
+      appBar: AppBar(title: const Text('Notera')),
       body: Center(
-        child: ElevatedButton(
-          onPressed: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (context) => const SongListScreen(),
-              ),
-            );
-          },
-          child: const Text('Şarkıları Gör'),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            // Şarkı listesine geçiş
+            ElevatedButton(
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const SongListScreen(),
+                  ),
+                );
+              },
+              child: const Text('Şarkıları Gör'),
+            ),
+
+            const SizedBox(height: 20),
+
+            // Müzik tanıma ekranına geçiş
+            ElevatedButton.icon(
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const RecognitionScreen(),
+                  ),
+                );
+              },
+              icon: const Icon(Icons.mic),
+              label: const Text('Müzik Tanıma'),
+            ),
+          ],
         ),
       ),
     );
   }
 }
-
-
-
-
-
-
-
-
-
 
 /*
 Burada ana ekranımızı oluşturuyoruz.
