@@ -6,6 +6,9 @@ import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
 
+import '../services/recognition_service.dart';
+import 'recognition_result_screen.dart';
+
 class RecognitionScreen extends StatefulWidget {
   const RecognitionScreen({super.key});
 
@@ -19,6 +22,10 @@ class _RecognitionScreenState extends State<RecognitionScreen> {
 
   final AudioRecorder _recorder = AudioRecorder();
   final AudioPlayer _player = AudioPlayer();
+
+  final RecognitionService _recognitionService = RecognitionService();
+
+  bool _isIdentifying = false;
 
   String? _recordedFilePath;
   bool _isRecording = false;
@@ -152,6 +159,19 @@ class _RecognitionScreenState extends State<RecognitionScreen> {
         return;
       }
 
+      await _player.setAudioContext(
+        AudioContext(
+          android: AudioContextAndroid(
+            isSpeakerphoneOn: true,
+            audioMode: AndroidAudioMode.normal,
+            usageType: AndroidUsageType.media,
+            contentType: AndroidContentType.music,
+          ),
+        ),
+      );
+
+      await _player.setVolume(1.0);
+
       await _player.play(DeviceFileSource(_recordedFilePath!));
       if (!mounted) return;
       setState(() => _isPlaying = true);
@@ -175,6 +195,46 @@ class _RecognitionScreenState extends State<RecognitionScreen> {
       _elapsedSeconds = 0;
       _isPlaying = false;
     });
+  }
+
+  Future<void> _identifySong() async {
+    final filePath = _recordedFilePath;
+
+    if (filePath == null || _isIdentifying || _isRecording) {
+      return;
+    }
+
+    setState(() => _isIdentifying = true);
+
+    try {
+      if (_isPlaying) {
+        await _player.stop();
+
+        if (!mounted) return;
+        setState(() => _isPlaying = false);
+      }
+
+      final result = await _recognitionService.identifySong(filePath);
+
+      if (!mounted) return;
+
+      await Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => RecognitionResultScreen(result: result),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+
+      _showMessage(
+        'Müzik tanıma hatası: ${e.toString().replaceFirst('Exception: ', '')}',
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isIdentifying = false);
+      }
+    }
   }
 
   void _showMessage(String message) {
@@ -238,7 +298,9 @@ class _RecognitionScreenState extends State<RecognitionScreen> {
               ],
               const SizedBox(height: 28),
               ElevatedButton.icon(
-                onPressed: _isRecording
+                onPressed: _isIdentifying
+                    ? null
+                    : _isRecording
                     ? () => _stopRecording()
                     : _startRecording,
                 icon: Icon(_isRecording ? Icons.stop : Icons.mic),
@@ -258,28 +320,33 @@ class _RecognitionScreenState extends State<RecognitionScreen> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     OutlinedButton.icon(
-                      onPressed: _togglePlayRecording,
+                      onPressed: _isIdentifying ? null : _togglePlayRecording,
                       icon: Icon(_isPlaying ? Icons.stop : Icons.play_arrow),
                       label: Text(_isPlaying ? 'Durdur' : 'Kaydı Dinle'),
                     ),
                     const SizedBox(width: 12),
                     TextButton.icon(
-                      onPressed: _resetRecording,
+                      onPressed: _isIdentifying ? null : _resetRecording,
                       icon: const Icon(Icons.refresh),
                       label: const Text('Temizle'),
                     ),
                   ],
                 ),
                 const SizedBox(height: 16),
+
                 // TODO (Halis): _recordedFilePath dosyasini POST /api/recognition/identify uc noktasina gonder
                 FilledButton.icon(
-                  onPressed: () {
-                    _showMessage(
-                      'API gonderimi bir sonraki adimda baglanacak. Dosya hazir.',
-                    );
-                  },
-                  icon: const Icon(Icons.search),
-                  label: const Text('Şarkıyı Tanı'),
+                  onPressed: _isIdentifying ? null : _identifySong,
+                  icon: _isIdentifying
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.search),
+                  label: Text(
+                    _isIdentifying ? 'Şarkı Tanınıyor...' : 'Şarkıyı Tanı',
+                  ),
                 ),
               ],
             ],
