@@ -1,9 +1,10 @@
-import 'package:flutter/material.dart';
-import 'package:record/record.dart';
-import 'package:path_provider/path_provider.dart';
-import 'package:audioplayers/audioplayers.dart';
-
+import 'dart:async';
 import 'dart:io';
+
+import 'package:audioplayers/audioplayers.dart';
+import 'package:flutter/material.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:record/record.dart';
 
 class RecognitionScreen extends StatefulWidget {
   const RecognitionScreen({super.key});
@@ -13,149 +14,274 @@ class RecognitionScreen extends StatefulWidget {
 }
 
 class _RecognitionScreenState extends State<RecognitionScreen> {
-  final AudioRecorder recorder = AudioRecorder();
-  final AudioPlayer player = AudioPlayer();
+  static const int _maxRecordSeconds = 10;
+  static const int _minRecordSeconds = 3;
 
-  String? recordedFilePath;
+  final AudioRecorder _recorder = AudioRecorder();
+  final AudioPlayer _player = AudioPlayer();
 
-  bool isRecording = false;
+  String? _recordedFilePath;
+  bool _isRecording = false;
+  bool _isPlaying = false;
+  int _elapsedSeconds = 0;
+  Timer? _recordTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    _player.onPlayerComplete.listen((_) {
+      if (!mounted) return;
+      setState(() => _isPlaying = false);
+    });
+  }
 
   Future<void> _startRecording() async {
     try {
-      final hasPermission = await recorder.hasPermission();
-
+      final hasPermission = await _recorder.hasPermission();
       if (!hasPermission) {
         if (!mounted) return;
-
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Mikrofon izni verilmedi.')),
+        _showMessage(
+          'Mikrofon izni verilmedi. Lütfen uygulama ayarlarından izin verin.',
         );
         return;
       }
 
-      final directory = await getTemporaryDirectory();
-      final path = '${directory.path}/notera_recording.m4a';
+      if (_isPlaying) {
+        await _player.stop();
+        _isPlaying = false;
+      }
 
-      await recorder.start(
-        const RecordConfig(encoder: AudioEncoder.aacLc),
+      final directory = await getTemporaryDirectory();
+      final path =
+          '${directory.path}/notera_rec_${DateTime.now().millisecondsSinceEpoch}.m4a';
+
+      await _recorder.start(
+        const RecordConfig(
+          encoder: AudioEncoder.aacLc,
+          bitRate: 128000,
+          sampleRate: 44100,
+        ),
         path: path,
       );
 
       if (!mounted) return;
-
       setState(() {
-        isRecording = true;
-        recordedFilePath = null;
+        _isRecording = true;
+        _recordedFilePath = null;
+        _elapsedSeconds = 0;
+      });
+
+      _recordTimer?.cancel();
+      _recordTimer = Timer.periodic(const Duration(seconds: 1), (timer) async {
+        if (!mounted) {
+          timer.cancel();
+          return;
+        }
+        setState(() => _elapsedSeconds++);
+
+        if (_elapsedSeconds >= _maxRecordSeconds) {
+          await _stopRecording(autoStopped: true);
+        }
       });
     } catch (e) {
       if (!mounted) return;
-
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Kayıt başlatılamadı: $e')));
+      _showMessage('Kayıt başlatılamadı: $e');
     }
   }
 
-  Future<void> _stopRecording() async {
+  Future<void> _stopRecording({bool autoStopped = false}) async {
+    _recordTimer?.cancel();
     try {
-      final path = await recorder.stop();
-      if (path != null && !await File(path).exists()) {
-        throw Exception('Kayıt dosyası oluşturulamadı.');
+      final path = await _recorder.stop();
+      final recordedDuration = _elapsedSeconds;
+
+      if (!mounted) return;
+
+      if (path == null || !await File(path).exists()) {
+        setState(() {
+          _isRecording = false;
+          _recordedFilePath = null;
+        });
+        _showMessage('Ses kaydı dosyası oluşturulamadı.');
+        return;
       }
 
-      if (!mounted) return;
-
-      setState(() {
-        isRecording = false;
-        recordedFilePath = path;
-      });
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            path != null
-                ? 'Ses kaydedildi: $path'
-                : 'Kayıt dosyası oluşturulamadı.',
-          ),
-        ),
-      );
-    } catch (e) {
-      if (!mounted) return;
-
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Kayıt durdurulamadı: $e')));
-    }
-  }
-
-  Future<void> _playRecording() async {
-    if (recordedFilePath == null) return;
-
-    try {
-      final file = File(recordedFilePath!);
-
-      if (!await file.exists()) {
-        if (!mounted) return;
-
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Ses dosyası bulunamadı.')),
+      if (recordedDuration < _minRecordSeconds) {
+        await File(path).delete();
+        setState(() {
+          _isRecording = false;
+          _recordedFilePath = null;
+        });
+        _showMessage(
+          'Kayıt çok kısa. En az $_minRecordSeconds saniye kayıt alın.',
         );
         return;
       }
 
-      await player.stop();
+      setState(() {
+        _isRecording = false;
+        _recordedFilePath = path;
+      });
 
-      await player.play(DeviceFileSource(recordedFilePath!));
+      _showMessage(
+        autoStopped
+            ? 'Maksimum süre ($_maxRecordSeconds sn) doldu, kayıt tamamlandı.'
+            : 'Ses kaydı tamamlandı ($recordedDuration sn).',
+      );
     } catch (e) {
       if (!mounted) return;
-
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Ses oynatılamadı: $e')));
+      setState(() => _isRecording = false);
+      _showMessage('Kayıt durdurulamadı: $e');
     }
+  }
+
+  Future<void> _togglePlayRecording() async {
+    if (_recordedFilePath == null) return;
+
+    try {
+      if (_isPlaying) {
+        await _player.stop();
+        if (!mounted) return;
+        setState(() => _isPlaying = false);
+        return;
+      }
+
+      final file = File(_recordedFilePath!);
+      if (!await file.exists()) {
+        _showMessage('Ses dosyası bulunamadı.');
+        return;
+      }
+
+      await _player.play(DeviceFileSource(_recordedFilePath!));
+      if (!mounted) return;
+      setState(() => _isPlaying = true);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isPlaying = false);
+      _showMessage('Ses oynatılamadı: $e');
+    }
+  }
+
+  void _resetRecording() {
+    _recordTimer?.cancel();
+    if (_recordedFilePath != null) {
+      final file = File(_recordedFilePath!);
+      if (file.existsSync()) {
+        file.deleteSync();
+      }
+    }
+    setState(() {
+      _recordedFilePath = null;
+      _elapsedSeconds = 0;
+      _isPlaying = false;
+    });
+  }
+
+  void _showMessage(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
   }
 
   @override
   void dispose() {
-    recorder.dispose();
-    player.dispose();
+    _recordTimer?.cancel();
+    _recorder.dispose();
+    _player.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    final bool hasRecordedFile = _recordedFilePath != null && !_isRecording;
+
     return Scaffold(
       appBar: AppBar(title: const Text('Müzik Tanıma')),
       body: Center(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(24.0),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(Icons.music_note, size: 90, color: Colors.blue),
-              const SizedBox(height: 24),
-              const Text(
-                'Hangi şarkı çalıyor?',
-                style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+              Icon(
+                _isRecording ? Icons.graphic_eq : Icons.music_note,
+                size: 80,
+                color: _isRecording ? Colors.redAccent : Colors.blue,
               ),
-              const SizedBox(height: 12),
-              const Text(
-                'Müziği tanımak için aşağıdaki butona basın.',
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 32),
-
-              ElevatedButton.icon(
-                onPressed: isRecording ? _stopRecording : _startRecording,
-                icon: Icon(isRecording ? Icons.stop : Icons.mic),
-                label: Text(isRecording ? 'Kaydı Durdur' : 'Dinlemeyi Başlat'),
-              ),
-
-              const SizedBox(height: 16),
-
-              if (recordedFilePath != null && !isRecording)
-                OutlinedButton.icon(
-                  onPressed: _playRecording,
-                  icon: const Icon(Icons.play_arrow),
-                  label: const Text('Kaydı Dinle'),
+              const SizedBox(height: 20),
+              Text(
+                _isRecording ? 'Dinleniyor...' : 'Hangi şarkı çalıyor?',
+                style: const TextStyle(
+                  fontSize: 24,
+                  fontWeight: FontWeight.bold,
                 ),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                _isRecording
+                    ? 'Kayıt süresi: $_elapsedSeconds / $_maxRecordSeconds sn'
+                    : 'Müziği tanımak için mikrofon butonuna basıp 5-10 saniye dinletin.',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 15,
+                  color: _isRecording ? Colors.redAccent : Colors.grey[700],
+                ),
+              ),
+              if (_isRecording) ...[
+                const SizedBox(height: 16),
+                LinearProgressIndicator(
+                  value: _elapsedSeconds / _maxRecordSeconds,
+                  color: Colors.redAccent,
+                  backgroundColor: Colors.redAccent.withValues(alpha: 0.2),
+                ),
+              ],
+              const SizedBox(height: 28),
+              ElevatedButton.icon(
+                onPressed: _isRecording
+                    ? () => _stopRecording()
+                    : _startRecording,
+                icon: Icon(_isRecording ? Icons.stop : Icons.mic),
+                label: Text(_isRecording ? 'Kaydı Durdur' : 'Dinlemeyi Başlat'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: _isRecording ? Colors.redAccent : null,
+                  foregroundColor: _isRecording ? Colors.white : null,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 24,
+                    vertical: 14,
+                  ),
+                ),
+              ),
+              if (hasRecordedFile) ...[
+                const SizedBox(height: 20),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    OutlinedButton.icon(
+                      onPressed: _togglePlayRecording,
+                      icon: Icon(_isPlaying ? Icons.stop : Icons.play_arrow),
+                      label: Text(_isPlaying ? 'Durdur' : 'Kaydı Dinle'),
+                    ),
+                    const SizedBox(width: 12),
+                    TextButton.icon(
+                      onPressed: _resetRecording,
+                      icon: const Icon(Icons.refresh),
+                      label: const Text('Temizle'),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                // TODO (Halis): _recordedFilePath dosyasini POST /api/recognition/identify uc noktasina gonder
+                FilledButton.icon(
+                  onPressed: () {
+                    _showMessage(
+                      'API gonderimi bir sonraki adimda baglanacak. Dosya hazir.',
+                    );
+                  },
+                  icon: const Icon(Icons.search),
+                  label: const Text('Şarkıyı Tanı'),
+                ),
+              ],
             ],
           ),
         ),
