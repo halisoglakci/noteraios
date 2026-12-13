@@ -21,4 +21,6 @@ class AppUser {
   }
 
   bool get isAdmin => roles.contains('Admin');
+
+  bool get isUser => roles.contains('User');  
 }

@@ -73,9 +73,7 @@ class _HomeScreenState extends State<HomeScreen> {
       // Giriş ekranına yönlendir
       Navigator.pushAndRemoveUntil(
         context,
-        MaterialPageRoute(
-          builder: (context) => const LoginScreen(),
-        ),
+        MaterialPageRoute(builder: (context) => const LoginScreen()),
         (route) => false,
       );
     } catch (e) {
@@ -117,26 +115,38 @@ class _HomeScreenState extends State<HomeScreen> {
             FutureBuilder<AppUser?>(
               future: _userFuture,
               builder: (context, snapshot) {
-                if (snapshot.connectionState ==
-                    ConnectionState.waiting) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
                   return const CircularProgressIndicator();
                 }
 
-                if (snapshot.hasError ||
-                    snapshot.data == null) {
-                  return const Text(
-                    'Kullanıcı bilgileri alınamadı.',
-                  );
+                if (snapshot.hasError || snapshot.data == null) {
+                  return const Text('Kullanıcı bilgileri alınamadı.');
                 }
 
                 final user = snapshot.data!;
 
+                // Kullanıcının rolüne göre görünüm belirleme
+                final roleText = user.isAdmin
+                    ? 'Admin'
+                    : user.isUser
+                    ? 'User'
+                    : 'Rol tanımlanmamış';
+
+                final roleColor = user.isAdmin
+                    ? Colors.deepPurple
+                    : user.isUser
+                    ? Colors.blue
+                    : Colors.grey;
+
+                final roleIcon = user.isAdmin
+                    ? Icons.admin_panel_settings
+                    : user.isUser
+                    ? Icons.person
+                    : Icons.help_outline;
+
                 return Column(
                   children: [
-                    const Icon(
-                      Icons.account_circle,
-                      size: 72,
-                    ),
+                    const Icon(Icons.account_circle, size: 72),
 
                     const SizedBox(height: 12),
 
@@ -153,10 +163,23 @@ class _HomeScreenState extends State<HomeScreen> {
 
                     Text(
                       user.email,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        color: Colors.grey,
+                      style: const TextStyle(fontSize: 14, color: Colors.grey),
+                    ),
+
+                    const SizedBox(height: 12),
+
+                    // Kullanıcı rolünün gösterilmesi
+                    Chip(
+                      avatar: Icon(roleIcon, color: roleColor, size: 20),
+                      label: Text(
+                        roleText,
+                        style: TextStyle(
+                          color: roleColor,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
+                      backgroundColor: roleColor.withValues(alpha: 0.1),
+                      side: BorderSide(color: roleColor),
                     ),
                   ],
                 );
@@ -173,8 +196,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       Navigator.push(
                         context,
                         MaterialPageRoute(
-                          builder: (context) =>
-                              const SongListScreen(),
+                          builder: (context) => const SongListScreen(),
                         ),
                       );
                     },
@@ -191,8 +213,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       Navigator.push(
                         context,
                         MaterialPageRoute(
-                          builder: (context) =>
-                              const RecognitionScreen(),
+                          builder: (context) => const RecognitionScreen(),
                         ),
                       );
                     },
