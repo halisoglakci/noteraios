@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../config/api_config.dart';
 import '../models/song.dart';
 import '../models/song_note.dart';
+import '../services/favorite_service.dart';
 import '../services/note_service.dart';
 import 'note_viewer_screen.dart';
 
@@ -17,18 +18,93 @@ class SongDetailScreen extends StatefulWidget {
 
 class _SongDetailScreenState extends State<SongDetailScreen> {
   final NoteService _noteService = NoteService();
+  final FavoriteService _favoriteService = FavoriteService();
+
   late Future<List<SongNote>> _instrumentsFuture;
+
+  bool _isFavorite = false;
+  bool _isFavoriteLoading = true;
+  bool _isFavoriteUpdating = false;
 
   @override
   void initState() {
     super.initState();
     _loadInstruments();
+    _loadFavoriteStatus();
   }
 
   void _loadInstruments() {
     setState(() {
       _instrumentsFuture = _noteService.getNotesBySong(widget.song.id);
     });
+  }
+
+  Future<void> _loadFavoriteStatus() async {
+    setState(() {
+      _isFavoriteLoading = true;
+    });
+
+    try {
+      final result = await _favoriteService.checkFavorite(widget.song.id);
+      if (!mounted) return;
+      setState(() {
+        _isFavorite = result;
+      });
+    } catch (_) {
+      // Favori durumu alınamazsa varsayılan false kalır
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isFavoriteLoading = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _toggleFavorite() async {
+    if (_isFavoriteLoading || _isFavoriteUpdating) return;
+
+    setState(() {
+      _isFavoriteUpdating = true;
+    });
+
+    try {
+      final bool updatedStatus;
+      if (_isFavorite) {
+        updatedStatus = await _favoriteService.removeFavorite(widget.song.id);
+      } else {
+        updatedStatus = await _favoriteService.addFavorite(widget.song.id);
+      }
+
+      if (!mounted) return;
+      setState(() {
+        _isFavorite = updatedStatus;
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            updatedStatus
+                ? 'Şarkı favorilere eklendi.'
+                : 'Şarkı favorilerden çıkarıldı.',
+          ),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(e.toString().replaceFirst('Exception: ', '')),
+          backgroundColor: Colors.red,
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isFavoriteUpdating = false;
+        });
+      }
+    }
   }
 
   /// Backend'den gelen göreceli görsel yolunu (/images/instruments/guitar.png)
@@ -48,7 +124,31 @@ class _SongDetailScreenState extends State<SongDetailScreen> {
     final song = widget.song;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Şarkı Detayı')),
+      appBar: AppBar(
+        title: const Text('Şarkı Detayı'),
+        actions: [
+          if (_isFavoriteLoading || _isFavoriteUpdating)
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 16.0),
+              child: Center(
+                child: SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+              ),
+            )
+          else
+            IconButton(
+              onPressed: _toggleFavorite,
+              icon: Icon(
+                _isFavorite ? Icons.favorite : Icons.favorite_border,
+                color: _isFavorite ? Colors.red : null,
+              ),
+              tooltip: _isFavorite ? 'Favorilerden Çıkar' : 'Favorilere Ekle',
+            ),
+        ],
+      ),
       body: Padding(
         padding: const EdgeInsets.all(16.0),
         child: Column(

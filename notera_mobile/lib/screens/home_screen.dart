@@ -3,6 +3,7 @@ import 'package:notera_mobile/screens/song_list_screen.dart';
 
 import '../models/app_user.dart';
 import '../services/auth_service.dart';
+import 'favorites_screen.dart';
 import 'login_screen.dart';
 import 'recognition_screen.dart';
 
@@ -203,7 +204,25 @@ class _HomeScreenState extends State<HomeScreen> {
               child: const Text('Şarkıları Gör'),
             ),
 
-            const SizedBox(height: 20),
+            const SizedBox(height: 16),
+
+            // Favoriler ekranına geçiş
+            ElevatedButton.icon(
+              onPressed: _isLoggingOut
+                  ? null
+                  : () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const FavoritesScreen(),
+                        ),
+                      );
+                    },
+              icon: const Icon(Icons.favorite, color: Colors.red),
+              label: const Text('Favorilerim'),
+            ),
+
+            const SizedBox(height: 16),
 
             // Müzik tanıma ekranına geçiş
             ElevatedButton.icon(
