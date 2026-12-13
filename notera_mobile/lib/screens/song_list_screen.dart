@@ -5,7 +5,7 @@ import 'song_detail_screen.dart';
 
 import 'dart:convert';
 
-import 'package:http/http.dart' as http;
+import '../config/api_client.dart';
 
 import '../config/api_config.dart';
 
@@ -29,19 +29,26 @@ class _SongListScreenState extends State<SongListScreen> {
 
   
   Future<List<Song>> _fetchSongs() async {
-    
-    final response = await http.get(Uri.parse('${ApiConfig.baseUrl}/songs'));
+    final client = await ApiClient.create();
 
-    if (response.statusCode == 200) {
-      final List<dynamic> jsonData = jsonDecode(response.body);
+    try {
+      final response = await client
+          .get(Uri.parse('${ApiConfig.baseUrl}/songs'))
+          .timeout(const Duration(seconds: 20));
 
-      return jsonData
-          .map((item) => Song.fromJson(item as Map<String, dynamic>))
-          .toList();
-    } else {
-      throw Exception(
-        'Şarkılar alınamadı. HTTP durum kodu: ${response.statusCode}',
-      );
+      if (response.statusCode == 200) {
+        final List<dynamic> jsonData = jsonDecode(response.body);
+
+        return jsonData
+            .map((item) => Song.fromJson(item as Map<String, dynamic>))
+            .toList();
+      } else {
+        throw Exception(
+          'Şarkılar alınamadı. HTTP durum kodu: ${response.statusCode}',
+        );
+      }
+    } finally {
+      client.close();
     }
   }
 

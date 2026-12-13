@@ -15,6 +15,7 @@ dependencies:
   path_provider: ^2.1.6
   audioplayers: ^6.8.1
   webview_flutter: ^4.14.1
+  flutter_secure_storage: ^11.2.0
 
 dev_dependencies:
   flutter_test:
@@ -23,3 +24,6 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+
+  assets:
+    - assets/certificates/notera-dev.pem

@@ -5,6 +5,7 @@ import 'dart:async';
 import 'package:http/http.dart' as http;
 
 import '../config/api_config.dart';
+import '../config/api_client.dart';
 import '../models/recognition_result.dart';
 
 class RecognitionService {
@@ -32,9 +33,11 @@ class RecognitionService {
       ),
     );
 
+    final client = await ApiClient.create();
+
     try {
-      // İsteği backend'e gönder.
-      final response = await request.send().timeout(
+      // İsteği güvenli bağlantı üzerinden gönder.
+      final response = await client.send(request).timeout(
         const Duration(seconds: 60),
       );
 
@@ -59,6 +62,8 @@ class RecognitionService {
       throw Exception('Sunucuya bağlanılamadı.');
     } on http.ClientException {
       throw Exception('API bağlantı hatası oluştu.');
+    } finally {
+      client.close();
     }
   }
 }

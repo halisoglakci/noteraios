@@ -1,29 +1,183 @@
 import 'package:flutter/material.dart';
 import 'package:notera_mobile/screens/song_list_screen.dart';
 
+import '../models/app_user.dart';
+import '../services/auth_service.dart';
+import 'login_screen.dart';
 import 'recognition_screen.dart';
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  final _authService = AuthService();
+
+  late Future<AppUser?> _userFuture;
+
+  bool _isLoggingOut = false;
+
+  @override
+  void initState() {
+    super.initState();
+
+    _userFuture = _authService.getCurrentUser();
+  }
+
+  // Kullanıcı çıkış işlemi
+  Future<void> _logout() async {
+    if (_isLoggingOut) return;
+
+    // Çıkış onayı
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: const Text('Çıkış Yap'),
+          content: const Text(
+            'Hesabınızdan çıkış yapmak istediğinize emin misiniz?',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.pop(dialogContext, false);
+              },
+              child: const Text('Vazgeç'),
+            ),
+            TextButton(
+              onPressed: () {
+                Navigator.pop(dialogContext, true);
+              },
+              child: const Text('Çıkış Yap'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (!mounted || confirmed != true) return;
+
+    setState(() {
+      _isLoggingOut = true;
+    });
+
+    try {
+      // Saklanan JWT token'ını sil
+      await _authService.logout();
+
+      if (!mounted) return;
+
+      // Giriş ekranına yönlendir
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute(
+          builder: (context) => const LoginScreen(),
+        ),
+        (route) => false,
+      );
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Çıkış işlemi başarısız.'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoggingOut = false;
+        });
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Notera')),
+      appBar: AppBar(
+        title: const Text('Notera'),
+        actions: [
+          IconButton(
+            onPressed: _isLoggingOut ? null : _logout,
+            icon: const Icon(Icons.logout),
+            tooltip: 'Çıkış Yap',
+          ),
+        ],
+      ),
       body: Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            // Şarkı listesine geçiş
-            ElevatedButton(
-              onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => const SongListScreen(),
-                  ),
+            // Kullanıcı bilgileri
+            FutureBuilder<AppUser?>(
+              future: _userFuture,
+              builder: (context, snapshot) {
+                if (snapshot.connectionState ==
+                    ConnectionState.waiting) {
+                  return const CircularProgressIndicator();
+                }
+
+                if (snapshot.hasError ||
+                    snapshot.data == null) {
+                  return const Text(
+                    'Kullanıcı bilgileri alınamadı.',
+                  );
+                }
+
+                final user = snapshot.data!;
+
+                return Column(
+                  children: [
+                    const Icon(
+                      Icons.account_circle,
+                      size: 72,
+                    ),
+
+                    const SizedBox(height: 12),
+
+                    Text(
+                      'Hoş geldin, ${user.userName}',
+                      style: const TextStyle(
+                        fontSize: 24,
+                        fontWeight: FontWeight.bold,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+
+                    const SizedBox(height: 8),
+
+                    Text(
+                      user.email,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        color: Colors.grey,
+                      ),
+                    ),
+                  ],
                 );
               },
+            ),
+
+            const SizedBox(height: 40),
+
+            // Şarkı listesine geçiş
+            ElevatedButton(
+              onPressed: _isLoggingOut
+                  ? null
+                  : () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) =>
+                              const SongListScreen(),
+                        ),
+                      );
+                    },
               child: const Text('Şarkıları Gör'),
             ),
 
@@ -31,14 +185,17 @@ class HomeScreen extends StatelessWidget {
 
             // Müzik tanıma ekranına geçiş
             ElevatedButton.icon(
-              onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => const RecognitionScreen(),
-                  ),
-                );
-              },
+              onPressed: _isLoggingOut
+                  ? null
+                  : () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) =>
+                              const RecognitionScreen(),
+                        ),
+                      );
+                    },
               icon: const Icon(Icons.mic),
               label: const Text('Müzik Tanıma'),
             ),
@@ -48,58 +205,3 @@ class HomeScreen extends StatelessWidget {
     );
   }
 }
-
-/*
-Burada ana ekranımızı oluşturuyoruz.
-Flutter'da Widget, ekranda gördüğümüz veya ekranı oluşturan yapı taşlarının genel adı.
-Nesne-Widget Farkı: Flutter'daki widget'lar teknik olarak onlar da Dart nesneleri ama arayüzü tanımlamak için kullanılan özel nesneler.
-
-import 'package:flutter/material.dart';       -> Flutter'ın hazır arayüz bileşenlerini kullanabilmemizi sağlıyor.
-
-Örneğin; "Scaffold, AppBar, Text, Center" gibi şeyler Flutter'ın bize sağladığı widget'lar.
-
-class HomeScreen extends StatelessWidget      -> HomeScreen adında kendi widget'ımızı oluşturuyoruz.
-
-StatelessWidget                               -> Kabaca şu anlama gelir: Bu widget kendi içinde değişen bir durum/state tutmayacak.
-
-const HomeScreen({super.key});                -> HomeScreen widget'ı oluşturulurken kullanılacak.
-
-key                                           -> Flutter widget'ları takip ederken kullanıyor. 
-
-@override
-Widget build(BuildContext context) {          -> Flutter kabaca HomeScreen için: "Bu ekranı ekrana çizeceğim. Bana ne göstereceğimi söyle." diyor. Biz de build() içinde ekranın nasıl görüneceğini döndürüyoruz.
-
-return Scaffold(                              -> Scaffold Nedir?: Flutter'daki standart bir ekranın temel iskeleti.
-
-Flutter'daki standart bir ekranın temel iskeleti:   ->
-Scaffold
-│
-├── AppBar
-│   └── Notera
-│
-└── body
-    └── Notera Ana Sayfa
-
-AppBar                                        -> üst çubuk
-
-body                                          -> ekranın ana içeriği
-
-Center                                        -> içindeki widget'ı ekranın ortasına koyuyor.
-
-
-Navigator.push(                               -> Mevcut ekranın üzerine yeni bir ekran aç.
-
-onPressed: () {                               -> Butona basıldığında yapılacak işlemi belirliyor.
-
-MaterialPageRoute(
-  builder: (context) => const SongListScreen(),
-)                                             -> Açacağın yeni sayfa SongListScreen olsun.
-
-Yani bir bütün olarak:
-Navigator.push(
-  context,
-  MaterialPageRoute(
-    builder: (context) => const SongListScreen(),
-  ),
-);                                            -> SongListScreen'i Navigator'ın ekran yığınına ekle.
-*/

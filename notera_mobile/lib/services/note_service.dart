@@ -5,25 +5,29 @@ import 'dart:io';
 import 'package:http/http.dart' as http;
 
 import '../config/api_config.dart';
+import '../config/api_client.dart';
 import '../models/song_note.dart';
 
 class NoteService {
-  /// Seçilen şarkıya ait enstrüman ve nota özetlerini getirir (GET /api/notes/song/{songId})
+  /// Seçilen şarkıya ait enstrüman ve nota özetlerini getirir.
   Future<List<SongNote>> getNotesBySong(int songId) async {
     final uri = Uri.parse('${ApiConfig.baseUrl}/notes/song/$songId');
+    final client = await ApiClient.create();
 
     try {
-      final response = await http
+      final response = await client
           .get(uri, headers: {'Accept': 'application/json'})
           .timeout(const Duration(seconds: 20));
 
       if (response.statusCode == 200) {
         final decoded = jsonDecode(response.body);
+
         if (decoded is List) {
           return decoded
               .map((item) => SongNote.fromJson(item as Map<String, dynamic>))
               .toList();
         }
+
         return [];
       }
 
@@ -40,18 +44,24 @@ class NoteService {
       throw Exception('Sunucuya bağlanılamadı. Web API çalışıyor mu?');
     } on http.ClientException {
       throw Exception('API bağlantı hatası oluştu.');
+    } finally {
+      client.close();
     }
   }
 
-  /// Şarkı ve enstrümana göre MusicXML nota içeriğini getirir
-  /// (GET /api/notes/song/{songId}/instrument/{instrumentId})
-  Future<SongNote> getNoteByInstrument(int songId, int instrumentId) async {
+  /// Şarkı ve enstrümana göre MusicXML nota içeriğini getirir.
+  Future<SongNote> getNoteByInstrument(
+    int songId,
+    int instrumentId,
+  ) async {
     final uri = Uri.parse(
       '${ApiConfig.baseUrl}/notes/song/$songId/instrument/$instrumentId',
     );
 
+    final client = await ApiClient.create();
+
     try {
-      final response = await http
+      final response = await client
           .get(uri, headers: {'Accept': 'application/json'})
           .timeout(const Duration(seconds: 20));
 
@@ -71,6 +81,8 @@ class NoteService {
       throw Exception('Sunucuya bağlanılamadı.');
     } on http.ClientException {
       throw Exception('API bağlantı hatası oluştu.');
+    } finally {
+      client.close();
     }
   }
 }

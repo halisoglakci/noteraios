@@ -334,7 +334,6 @@ class _RecognitionScreenState extends State<RecognitionScreen> {
                 ),
                 const SizedBox(height: 16),
 
-                // TODO (Halis): _recordedFilePath dosyasini POST /api/recognition/identify uc noktasina gonder
                 FilledButton.icon(
                   onPressed: _isIdentifying ? null : _identifySong,
                   icon: _isIdentifying
