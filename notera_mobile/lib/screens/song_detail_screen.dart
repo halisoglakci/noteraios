@@ -7,6 +7,8 @@ import '../services/favorite_service.dart';
 import '../services/note_service.dart';
 import 'note_viewer_screen.dart';
 
+import '../widgets/secure_network_image.dart';
+
 class SongDetailScreen extends StatefulWidget {
   final Song song;
 
@@ -266,12 +268,7 @@ class _SongDetailScreenState extends State<SongDetailScreen> {
                               height: 48,
                               color: Colors.grey.shade100,
                               child: fullImageUrl != null
-                                  ? Image.network(
-                                      fullImageUrl,
-                                      fit: BoxFit.contain,
-                                      errorBuilder: (_, _, _) =>
-                                          const Icon(Icons.music_note),
-                                    )
+                                  ? SecureNetworkImage(url: fullImageUrl)
                                   : const Icon(Icons.music_note),
                             ),
                           ),
