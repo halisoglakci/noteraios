@@ -444,3 +444,85 @@ Future<Map<String, String>> _getAuthHeaders() async {
 <br>
 
 
+## 8. Hafta – Admin Paneli ve Şarkı Yönetimi (CRUD)
+
+### Haftalık Planda Belirlenen Görevler
+
+- Admin rolüne sahip kullanıcılar için yönetici panelinin oluşturulması.
+- Şarkı ekleme, listeleme, güncelleme ve silme işlemlerinin geliştirilmesi.
+- Şarkı yönetimi ekranlarının Web API ile entegre edilmesi.
+- Form ve API tarafında veri doğrulama işlemlerinin gerçekleştirilmesi.
+- Yetkilendirme kontrollerinin gerçekleştirilmesi.
+- Mobil ekranların farklı ekran boyutlarına uyumlu hale getirilmesi.
+
+### Gerçekleştirilen Çalışmalar
+
+**Halis Oğlakcı**
+
+- Mobil uygulamaya özel şarkı yönetimi işlemleri için Web API tarafında `MobileAdminSongController` oluşturuldu.
+- Şarkı yönetimi API uç noktaları JWT ve Admin rolü ile koruma altına alındı.
+- `Song` veri modeli albüm, YouTube bağlantısı ve oluşturulma tarihi bilgilerini içerecek şekilde genişletildi.
+- Şarkı listeleme, ekleme, güncelleme ve silme işlemlerinin gerçekleştirilebilmesi için `SongService` sınıfı oluşturuldu.
+- Mobil uygulama ile Web API arasında JSON veri dönüşümleri gerçekleştirildi.
+- HTTP durum kodlarına göre hata yönetimi ve kullanıcı bilgilendirme mekanizmaları geliştirildi.
+- Şarkı yönetimi API işlemleri ve yetkilendirme kontrolleri test edildi.
+- HTTPS bağlantısından kaynaklanan enstrüman görseli yükleme sorunu giderildi.
+- Güvenli görsel yükleme işlemleri için `SecureNetworkImage` bileşeni oluşturuldu.
+
+**Alper Karan**
+
+- Admin rolüne sahip kullanıcılar için yönetici paneli oluşturuldu.
+- Ana ekrana yalnızca Admin kullanıcılarının görebileceği yönetici paneli butonu eklendi.
+- Şarkı yönetimi ekranı oluşturularak şarkıların listelenmesi ve aranması sağlandı.
+- Şarkı adı, sanatçı ve albüm bilgilerine göre dinamik arama özelliği geliştirildi.
+- Yeni şarkı ekleme ve mevcut şarkıları düzenleme işlemleri için ortak form ekranı oluşturuldu.
+- Zorunlu alan, karakter sınırı ve YouTube bağlantısı doğrulamaları eklendi.
+- Şarkı silme işlemlerinde kullanıcı onayı alınması sağlandı.
+- Şarkı yönetimi işlemlerinden sonra listenin otomatik olarak güncellenmesi sağlandı.
+- Oturum süresinin dolması durumunda kullanıcının giriş ekranına yönlendirilmesi sağlandı.
+- Ekranların farklı ekran boyutlarına uyumluluğunu artırmak için kaydırılabilir arayüz yapıları kullanıldı.
+
+**Şarkı Ekleme API İşlemi – `song_service.dart`**
+
+```dart
+final response = await client
+    .post(
+      Uri.parse(_baseUrl),
+      headers: headers,
+      body: jsonEncode(song.toJson()),
+    )
+    .timeout(_timeout);
+
+_checkResponse(response, 201);
+
+return Song.fromJson(jsonDecode(response.body) as Map<String, dynamic>);
+```
+
+`song_service.dart` dosyasındaki `createSong()` metodunda kullanılan bu yapı sayesinde yeni şarkı bilgileri JWT korumalı POST isteğiyle Web API'ye gönderilmekte ve oluşturulan şarkı bilgileri mobil uygulamaya aktarılmaktadır.
+
+**Şarkı Formu İşlem Kontrolü – `song_form_screen.dart`**
+
+```dart
+if (_isEditMode) {
+  await _songService.updateSong(song);
+} else {
+  await _songService.createSong(song);
+}
+```
+
+`song_form_screen.dart` dosyasındaki `_saveSong()` metodunda kullanılan bu yapı sayesinde aynı form ekranı üzerinden hem yeni şarkı ekleme hem de mevcut şarkıyı güncelleme işlemleri gerçekleştirilmektedir.
+
+### Karşılaşılan Sorunlar ve Çözümleri
+
+- Web ve mobil uygulamaların farklı kimlik doğrulama yöntemleri kullanması nedeniyle mobil uygulamaya özel JWT korumalı şarkı yönetimi API'si oluşturuldu.
+- HTTPS bağlantısına geçilmesinin ardından enstrüman görsellerinin yüklenememesi sorunu, ortak `ApiClient` altyapısını kullanan `SecureNetworkImage` bileşeniyle giderildi.
+- Yetkisiz kullanıcıların şarkı yönetimi işlemlerini gerçekleştirmesini önlemek için hem API hem de mobil arayüz tarafında rol kontrolleri uygulandı.
+- Geçersiz şarkı bilgilerinin kaydedilmesini önlemek için form ve API doğrulamaları gerçekleştirildi.
+- Yanlışlıkla şarkı silinmesini önlemek için silme işlemi öncesinde onay penceresi eklendi.
+- Küçük ekranlarda oluşabilecek taşma sorunlarını önlemek için kaydırılabilir ekran yapıları kullanıldı.
+
+
+<br>
+<br>
+
+
