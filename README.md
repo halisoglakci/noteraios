@@ -277,3 +277,80 @@ request.files.add(
 <br>
 
 
+## 6. Hafta – Enstrüman Seçimi ve Nota Görüntüleme
+
+### Haftalık Planda Belirlenen Görevler
+
+- Nota ve enstrüman bilgilerinin Web API üzerinden alınması.
+- Şarkıya ait enstrümanların mobil uygulamada listelenmesi.
+- Enstrüman seçim özelliğinin geliştirilmesi.
+- Seçilen enstrümana ait notaların görüntülenmesi.
+- Nota bulunamadığı durumlarda kullanıcının bilgilendirilmesi.
+
+### Gerçekleştirilen Çalışmalar
+
+**Alper Karan**
+
+- Nota ve enstrüman bilgilerinin tutulabilmesi için `SongNote` veri modeli oluşturuldu.
+- Web API üzerinden nota bilgilerinin alınabilmesi için `NoteService` sınıfı oluşturuldu.
+- Şarkı detay ekranına enstrüman seçim özelliği eklendi.
+- Enstrümanların görselleri ve karar sesleriyle birlikte listelenmesi sağlandı.
+- Seçilen enstrümana ait MusicXML nota içeriğinin Web API üzerinden alınması sağlandı.
+- Nota görüntüleme ekranının temel yapısı oluşturuldu.
+- Nota bulunamaması, bağlantı hataları ve tekrar deneme durumları için gerekli kontroller eklendi.
+
+**Halis Oğlakcı**
+
+- Mobil uygulamaya `webview_flutter` paketi eklendi.
+- OpenSheetMusicDisplay (OSMD) kütüphanesinin mobil uygulamaya entegrasyonu gerçekleştirildi.
+- MusicXML formatındaki nota verilerinin porteli nota olarak görüntülenmesi sağlandı.
+- Flutter ve JavaScript arasında iletişim kuruldu.
+- Notaların %50 ile %200 arasında yakınlaştırılabilmesi ve uzaklaştırılabilmesi sağlandı.
+- Nota görüntüleme ekranına yatay kaydırma desteği eklendi.
+- Nota yükleme ve görüntüleme hataları için kullanıcı bilgilendirme ve tekrar deneme mekanizmaları geliştirildi.
+
+**Nota API Bağlantısı – `note_service.dart`**
+
+```dart
+final uri = Uri.parse(
+  '${ApiConfig.baseUrl}/notes/song/$songId/instrument/$instrumentId',
+);
+
+final response = await http
+    .get(uri, headers: {'Accept': 'application/json'})
+    .timeout(const Duration(seconds: 20));
+```
+
+`note_service.dart` dosyasındaki `getNoteByInstrument()` metodunda kullanılan bu yapı sayesinde seçilen şarkı ve enstrümana ait nota verilerinin Web API üzerinden alınması sağlandı.
+
+**MusicXML Nota Görüntüleme – `note_viewer_screen.dart`**
+
+```javascript
+osmd = new opensheetmusicdisplay.OpenSheetMusicDisplay(
+  document.getElementById('score'),
+  {
+    autoResize: false,
+    drawTitle: false,
+    backend: 'svg'
+  }
+);
+
+await osmd.load(musicXml);
+osmd.render();
+```
+
+`note_viewer_screen.dart` dosyasındaki `renderScore()` fonksiyonunda kullanılan bu yapı sayesinde MusicXML formatındaki nota verilerinin OSMD aracılığıyla porteli nota olarak görüntülenmesi sağlandı.
+
+### Karşılaşılan Sorunlar ve Çözümleri
+
+- MusicXML verilerinin ham metin olarak görüntülenmesi yerine porteli nota olarak gösterilebilmesi için WebView ve OSMD entegrasyonu gerçekleştirildi.
+- Yakınlaştırma sırasında yaşanan yatay kaydırma sorunu, nota görüntüleme alanının genişliğinin yakınlaştırma oranına göre dinamik olarak düzenlenmesiyle giderildi.
+- Enstrüman görsellerinin göreceli adreslerle gelmesi nedeniyle bu adresler sunucunun tam adresine dönüştürüldü.
+- Nota içeriğinin bulunamaması veya yüklenememesi durumları için hata yönetimi ve tekrar deneme mekanizmaları oluşturuldu.
+- Harici müzik tanıma servisindeki kota sorunu nedeniyle müzik tanıma sonuç ekranından nota ekranına geçiş testi ertelendi.
+
+
+<br>
+<br>
+
+
