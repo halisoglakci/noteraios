@@ -354,3 +354,93 @@ osmd.render();
 <br>
 
 
+## 7. Hafta – Kullanıcı Sistemi, JWT ve Favoriler
+
+### Haftalık Planda Belirlenen Görevler
+
+- Kullanıcı kayıt ve giriş sisteminin geliştirilmesi.
+- JWT tabanlı kimlik doğrulama sisteminin mobil uygulamaya entegre edilmesi.
+- Kullanıcı oturumlarının güvenli şekilde yönetilmesi.
+- Admin ve User rollerinin mobil uygulamaya entegre edilmesi.
+- Şarkıları favorilere ekleme, favorilerden çıkarma ve listeleme özelliklerinin geliştirilmesi.
+
+### Gerçekleştirilen Çalışmalar
+
+**Halis Oğlakcı**
+
+- Mobil uygulamanın kullanıcı sistemini destekleyebilmesi için ASP.NET Core Identity ve JWT altyapısı Web API tarafında yapılandırıldı.
+- Mobil uygulamaya özel kayıt, giriş ve oturum doğrulama API uç noktaları oluşturuldu.
+- Kullanıcı bilgilerinin ve rollerinin tutulabilmesi için `AppUser` veri modeli oluşturuldu.
+- Kayıt, giriş, çıkış ve oturum doğrulama işlemlerinin yönetilebilmesi için `AuthService` sınıfı oluşturuldu.
+- JWT token bilgilerinin cihazda güvenli şekilde saklanabilmesi için `flutter_secure_storage` paketi kullanıldı.
+- Kullanıcı kayıt ve giriş ekranları geliştirildi. Form doğrulamaları ve şifre gösterme/gizleme özellikleri eklendi.
+- Başarılı kayıt sonrasında otomatik giriş yapılması sağlandı.
+- `AuthGate` yapısı oluşturularak uygulama açıldığında mevcut kullanıcı oturumunun doğrulanması sağlandı.
+- Ana ekrana kullanıcı adı, e-posta, rol bilgisi ve çıkış yapma özellikleri eklendi.
+- Admin ve User rollerinin farklı renk ve simgelerle gösterilmesi sağlandı.
+- HTTP bağlantısından HTTPS bağlantısına geçildi ve ortak `ApiClient` sınıfı oluşturuldu.
+- Mevcut şarkı listeleme, nota görüntüleme ve müzik tanıma servisleri HTTPS altyapısına uyumlu hale getirildi.
+
+**Alper Karan**
+
+- Kullanıcıya özel favori kayıtlarının veritabanında tutulabilmesi için gerekli backend altyapısı oluşturuldu.
+- Favori şarkı bilgilerinin tutulabilmesi için `FavoriteSong` veri modeli oluşturuldu.
+- Favori işlemlerinin Web API üzerinden gerçekleştirilebilmesi için `FavoriteService` sınıfı oluşturuldu.
+- Favori işlemlerinde JWT tabanlı kimlik doğrulama kullanıldı.
+- Şarkı detay ekranına favorilere ekleme ve favorilerden çıkarma butonu eklendi.
+- Şarkının mevcut favori durumuna göre kalp simgesinin dinamik olarak güncellenmesi sağlandı.
+- Kullanıcıların favori şarkılarını görüntüleyebileceği Favorilerim ekranı oluşturuldu.
+- Favoriler ekranından şarkı detayına geçiş, favorilerden çıkarma ve liste yenileme özellikleri geliştirildi.
+- Favori listelerinin kullanıcıya özel olması ve web ile mobil uygulama arasında senkronize çalışması sağlandı.
+
+**JWT Token Saklama – `auth_service.dart`**
+
+```dart
+final token = data['token'] as String;
+final user = AppUser.fromJson(
+  data['user'] as Map<String, dynamic>,
+);
+
+await _storage.write(
+  key: _tokenKey,
+  value: token,
+);
+
+return user;
+```
+
+`auth_service.dart` dosyasındaki `login()` metodunda kullanılan bu yapı sayesinde başarılı giriş sonrasında Web API tarafından üretilen JWT token cihazda güvenli şekilde saklanmaktadır.
+
+**Favori İşlemlerinde Kimlik Doğrulama – `favorite_service.dart`**
+
+```dart
+Future<Map<String, String>> _getAuthHeaders() async {
+  final token = await _authService.getToken();
+  if (token == null || token.isEmpty) {
+    throw Exception('Oturum bulunamadı. Lütfen tekrar giriş yapın.');
+  }
+
+  return {
+    'Content-Type': 'application/json',
+    'Authorization': 'Bearer $token',
+  };
+}
+```
+
+`favorite_service.dart` dosyasındaki `_getAuthHeaders()` metodu sayesinde favori işlemlerinde JWT token API isteğine eklenerek işlemin kimliği doğrulanmış kullanıcı adına gerçekleştirilmesi sağlanmaktadır.
+
+### Karşılaşılan Sorunlar ve Çözümleri
+
+- Kullanıcı bilgilerinin ve JWT token verilerinin güvenli şekilde iletilebilmesi için HTTP yerine HTTPS bağlantısına geçildi.
+- Android emülatörünün yerel geliştirme sertifikasına güvenmemesi nedeniyle `ApiClient` sınıfı oluşturularak sertifikanın güvenilir olarak tanımlanması sağlandı.
+- Android emülatörünün yerel HTTPS sunucusuna erişebilmesi için ADB Reverse yöntemi kullanıldı.
+- Uygulama yeniden açıldığında kullanıcının tekrar giriş yapmak zorunda kalmaması için güvenli token depolama ve otomatik oturum doğrulama sistemi geliştirildi.
+- Geçersiz veya süresi dolmuş oturumların yönetilebilmesi için HTTP 401 kontrolleri eklendi.
+- Favori işlemleri sırasında tekrarlanan isteklerin önüne geçebilmek için işlem tamamlanana kadar ilgili butonlar devre dışı bırakıldı.
+- Favori listesindeki değişikliklerin arayüze yansıtılabilmesi için dinamik durum güncelleme ve liste yenileme mekanizmaları kullanıldı.
+
+
+<br>
+<br>
+
+
