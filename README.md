@@ -526,3 +526,60 @@ if (_isEditMode) {
 <br>
 
 
+## 9. Hafta – Sistem Entegrasyonu, Final Testleri ve Dokümantasyon
+
+### Haftalık Planda Belirlenen Görevler
+
+- Mobil uygulamanın tüm bileşenlerinin birlikte çalışmasının kontrol edilmesi.
+- Ses kaydından müzik tanımaya ve nota görüntülemeye kadar olan uygulama akışının test edilmesi.
+- Kullanıcı sistemi ve yetkilendirme kontrollerinin gerçekleştirilmesi.
+- Emülatör üzerinde uygulama testlerinin gerçekleştirilmesi.
+- Karşılaşılan hataların belirlenmesi ve gerekli kontrollerin yapılması.
+- GitHub deposunun ve README dosyasının düzenlenmesi.
+- Final sunumu için hazırlık yapılması.
+
+### Gerçekleştirilen Çalışmalar
+
+**Halis Oğlakcı**
+
+- Mobil uygulama ile Web API arasındaki bağlantılar kontrol edildi.
+- Kullanıcı kayıt, giriş, çıkış ve oturum yönetimi işlemleri test edildi.
+- JWT tabanlı kimlik doğrulama ve Admin/User yetkilendirme kontrolleri gerçekleştirildi.
+- Yetkisiz kullanıcıların yönetici işlemlerine erişemediği kontrol edildi.
+- Şarkı ekleme, listeleme, güncelleme ve silme işlemleri test edildi.
+- Form doğrulamaları ve API hata yönetimi kontrol edildi.
+- Ses kaydı, ses oynatma ve müzik tanıma işlemleri kontrol edildi.
+- Proje dokümantasyonu ve GitHub deposunun düzenlenmesi üzerine çalışmalar gerçekleştirildi.
+
+**Alper Karan**
+
+- Şarkı listeleme, arama ve detay ekranları kontrol edildi.
+- Favorilere ekleme, favorilerden çıkarma ve favori listeleme işlemleri test edildi.
+- Enstrüman seçimi ve MusicXML nota görüntüleme özellikleri kontrol edildi.
+- Nota yakınlaştırma, uzaklaştırma ve kaydırma özellikleri test edildi.
+- Mobil arayüz, ekran geçişleri ve kullanıcı etkileşimleri kontrol edildi.
+
+**Ortak Çalışmalar**
+
+- Önceki haftalarda geliştirilen özelliklerin birbiriyle uyumluluğu kontrol edildi.
+- Android emülatörü üzerinde genel uygulama testleri gerçekleştirildi.
+- Web ve mobil uygulamaların ortak API ve veritabanı üzerinden çalışması kontrol edildi.
+- Projenin final sunumu için hazırlıklar gerçekleştirildi.
+
+### Gerçekleştirilen Testler ve Sonuçları
+
+| Test Edilen Özellik | Sonuç |
+|---|---|
+| Kullanıcı kayıt ve giriş işlemleri | Başarılı |
+| Oturum yönetimi ve JWT doğrulaması | Başarılı |
+| Admin ve User yetkilendirme kontrolleri | Başarılı |
+| Şarkı listeleme ve arama | Başarılı |
+| Şarkı ekleme, güncelleme ve silme | Başarılı |
+| Form ve API doğrulamaları | Başarılı |
+| Favori işlemleri | Başarılı |
+| Ses kaydı ve oynatma | Başarılı |
+| Müzik tanıma | Kontrol edildi |
+| Enstrüman seçimi ve nota görüntüleme | Başarılı |
+| Nota yakınlaştırma, uzaklaştırma ve kaydırma | Başarılı |
+| Web API bağlantısı | Başarılı |
+| Ekran geçişleri ve arayüz kontrolleri | Başarılı |
