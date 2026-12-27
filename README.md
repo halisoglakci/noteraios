@@ -4,6 +4,9 @@ BLM4587 IOS ile Mobil Uygulama Geliştirme Dersi Kapmasında Yapacağımız Proj
 
 Drive: https://drive.google.com/drive/u/0/folders/1VvZCKuhacbCiWKU3zfzJhPx6HI3XusmY
 
+<br>
+<br>
+<br>
 
 ## 1. Hafta – Proje Planlama ve Geliştirme Ortamının Hazırlanması
 
@@ -80,3 +83,63 @@ home_screen.dart dosyasında kullanılan Navigator.push() yapısı sayesinde ana
 <br>
 <br>
 <br>
+
+
+## 3. Hafta – Web API Entegrasyonu ve Şarkı Listeleme
+
+### Haftalık Planda Belirlenen Görevler
+
+- Mobil uygulamanın ASP.NET Core Web API ile bağlantısının sağlanması.
+- API üzerinden gelen JSON verilerinin uygulamada kullanılabilir hale getirilmesi.
+- Veritabanındaki şarkıların mobil uygulamada listelenmesi.
+- Şarkı arama özelliğinin geliştirilmesi.
+- Şarkı detay ekranının oluşturulması.
+- Veri yükleme ve hata durumlarının yönetilmesi.
+
+### Gerçekleştirilen Çalışmalar
+
+**Alper Karan**
+
+- API üzerinden gelecek JSON verilerinin `Song` nesnelerine dönüştürülmesi için `fromJson()` metodu oluşturuldu.
+- `FutureBuilder` kullanılarak asenkron veri yükleme, yükleniyor ve hata durumlarının yönetilmesi sağlandı.
+- Şarkı detay ekranı oluşturuldu ve listeden seçilen şarkının bilgilerinin bu ekrana aktarılması sağlandı.
+- Projeye ait Google Drive bağlantısı README dosyasına eklendi.
+
+**Halis Oğlakcı**
+
+- Web API ile iletişim kurulabilmesi için `http` paketi projeye eklendi.
+- `ApiConfig` sınıfındaki API adresi gerçek sunucu adresine göre güncellendi.
+- Geçici örnek veriler yerine PostgreSQL veritabanındaki şarkıların Web API üzerinden alınarak listelenmesi sağlandı.
+- Şarkı ve sanatçı adına göre dinamik arama özelliği geliştirildi.
+- API bağlantısı ve şarkı listeleme işlemleri Android emülatörü üzerinde test edildi.
+
+**Web API Bağlantısı – `song_list_screen.dart`**
+
+```dart
+final response = await http.get(
+  Uri.parse('${ApiConfig.baseUrl}/songs')
+);
+```
+
+`song_list_screen.dart` dosyasında kullanılan bu yapı sayesinde Web API'ye GET isteği gönderilerek veritabanındaki şarkı bilgilerinin mobil uygulamaya alınması sağlandı.
+
+**JSON Veri Dönüşümü – `song.dart`**
+
+```dart
+factory Song.fromJson(Map<String, dynamic> json) {
+  return Song(
+    id: json['id'] ?? 0,
+    title: json['title'] ?? 'Bilinmeyen Şarkı',
+    artist: json['artist'] ?? 'Bilinmeyen Sanatçı',
+  );
+}
+```
+
+`song.dart` dosyasında oluşturulan `fromJson()` metodu sayesinde API üzerinden gelen JSON verilerinin uygulamada kullanılabilecek `Song` nesnelerine dönüştürülmesi sağlandı.
+
+### Karşılaşılan Sorunlar ve Çözümleri
+
+- PostgreSQL servisinin çalışmaması nedeniyle alınan HTTP 500 hatası, veritabanının başlatılmasıyla giderildi.
+- API bağlantısında kullanılacak port numarası, sunucunun çalıştığı `5039` portuna göre güncellendi.
+- Gerçek API bağlantısı tamamlanana kadar arayüz geliştirme çalışmalarının sürdürülebilmesi için geçici asenkron veri simülasyonu kullanıldı.
+- Arama sırasında gereksiz API isteklerinin önüne geçmek için şarkılar `initState()` içerisinde yüklenerek mevcut liste üzerinden filtreleme yapıldı.
