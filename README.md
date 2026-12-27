@@ -143,3 +143,57 @@ factory Song.fromJson(Map<String, dynamic> json) {
 - API bağlantısında kullanılacak port numarası, sunucunun çalıştığı `5039` portuna göre güncellendi.
 - Gerçek API bağlantısı tamamlanana kadar arayüz geliştirme çalışmalarının sürdürülebilmesi için geçici asenkron veri simülasyonu kullanıldı.
 - Arama sırasında gereksiz API isteklerinin önüne geçmek için şarkılar `initState()` içerisinde yüklenerek mevcut liste üzerinden filtreleme yapıldı.
+
+<br>
+<br>
+
+## 4. Hafta – Müzik Tanıma Ekranı ve Ses Kaydı
+
+### Haftalık Planda Belirlenen Görevler
+
+- Mobil uygulamanın sınıf içi gösterime hazırlanması.
+- Android emülatörü üzerinde temel uygulama akışının gösterilmesi.
+- Müzik tanıma ekranının ilk taslağının oluşturulması.
+- Mikrofondan ses kaydı alınabilmesi için teknik denemelerin gerçekleştirilmesi.
+
+### Gerçekleştirilen Çalışmalar
+
+- Müzik tanıma özelliği için `RecognitionScreen` ekranı oluşturuldu.
+- Ana ekrana müzik tanıma ekranına geçiş sağlayan bir buton eklendi.
+- Ses kaydetme, dosya yönetimi ve ses oynatma işlemleri için `record`, `path_provider` ve `audioplayers` paketleri projeye eklendi.
+- Android platformunda mikrofon erişimi için gerekli izin tanımlandı.
+- Ses kaydını başlatma ve durdurma özellikleri geliştirildi.
+- Kaydedilen sesin M4A formatında geçici bir dosyada saklanması sağlandı.
+- Kullanıcının kaydettiği sesi uygulama içerisinde dinleyebilmesi sağlandı.
+
+**Ses Kaydetme – `recognition_screen.dart`**
+
+```dart
+final directory = await getTemporaryDirectory();
+final path = '${directory.path}/notera_recording.m4a';
+
+await recorder.start(
+  const RecordConfig(encoder: AudioEncoder.aacLc),
+  path: path,
+);
+```
+
+`recognition_screen.dart` dosyasında kullanılan bu yapı sayesinde mikrofondan alınan sesin AAC kodlamasıyla M4A formatında geçici bir dosyaya kaydedilmesi sağlandı.
+
+**Ses Oynatma – `recognition_screen.dart`**
+
+```dart
+await player.stop();
+await player.play(DeviceFileSource(recordedFilePath!));
+```
+
+`recognition_screen.dart` dosyasında kullanılan bu yapı sayesinde kaydedilen ses dosyasının uygulama içerisinde dinlenebilmesi sağlandı.
+
+### Karşılaşılan Sorunlar ve Çözümleri
+
+- Android emülatöründe mikrofon üzerinden alınan sesin duyulmaması sorunu, emülatörün `Enable Host Microphone Access` ayarının etkinleştirilmesiyle giderildi.
+- Mikrofon erişimi için `AndroidManifest.xml` dosyasına `RECORD_AUDIO` izni eklendi ve uygulama içerisinde izin kontrolü gerçekleştirildi.
+- Ses dosyasının oluşturulamaması veya oynatılamaması gibi durumlar için dosya kontrolleri ve hata yönetimi eklendi.
+
+<br>
+<br>
