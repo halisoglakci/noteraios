@@ -6,7 +6,6 @@ Drive: https://drive.google.com/drive/u/0/folders/1VvZCKuhacbCiWKU3zfzJhPx6HI3Xu
 
 <br>
 <br>
-<br>
 
 ## 1. Hafta – Proje Planlama ve Geliştirme Ortamının Hazırlanması
 
@@ -33,7 +32,7 @@ Drive: https://drive.google.com/drive/u/0/folders/1VvZCKuhacbCiWKU3zfzJhPx6HI3Xu
 - Geliştirme ortamının doğru şekilde yapılandırıldığından emin olmak için `flutter doctor` ve `flutter devices` komutları kullanılarak gerekli kontroller gerçekleştirildi.
 - WEB ve mobil projelerinin daha düzenli yönetilebilmesi için tek depo yerine iki ayrı GitHub deposu kullanılmasına karar verildi.
 
-<br>
+
 <br>
 <br>
 
@@ -77,10 +76,7 @@ home_screen.dart dosyasında kullanılan Navigator.push() yapısı sayesinde ana
 - Web API entegrasyonu henüz gerçekleştirilmediği için arayüz geliştirme sürecinde geçici örnek şarkı verileri kullanıldı.
 - Android emülatöründe `localhost` adresinin emülatörün kendisini ifade etmesi nedeniyle ileride bilgisayarda çalışacak Web API'ye erişim için `10.0.2.2` adresi kullanılarak temel API yapılandırması hazırlandı.
 
----
 
-
-<br>
 <br>
 <br>
 
@@ -144,8 +140,10 @@ factory Song.fromJson(Map<String, dynamic> json) {
 - Gerçek API bağlantısı tamamlanana kadar arayüz geliştirme çalışmalarının sürdürülebilmesi için geçici asenkron veri simülasyonu kullanıldı.
 - Arama sırasında gereksiz API isteklerinin önüne geçmek için şarkılar `initState()` içerisinde yüklenerek mevcut liste üzerinden filtreleme yapıldı.
 
+
 <br>
 <br>
+
 
 ## 4. Hafta – Müzik Tanıma Ekranı ve Ses Kaydı
 
@@ -195,5 +193,87 @@ await player.play(DeviceFileSource(recordedFilePath!));
 - Mikrofon erişimi için `AndroidManifest.xml` dosyasına `RECORD_AUDIO` izni eklendi ve uygulama içerisinde izin kontrolü gerçekleştirildi.
 - Ses dosyasının oluşturulamaması veya oynatılamaması gibi durumlar için dosya kontrolleri ve hata yönetimi eklendi.
 
+
 <br>
 <br>
+
+
+## 5. Hafta – Müzik Tanıma API Entegrasyonu
+
+### Haftalık Planda Belirlenen Görevler
+
+- Mikrofon erişim izinlerinin düzenlenmesi.
+- Kısa süreli ses kaydı alınabilmesi için kayıt sisteminin geliştirilmesi.
+- Kaydedilen ses dosyasının Web API üzerinden sunucuya gönderilmesi.
+- Harici müzik tanıma servisinden gelen şarkı bilgilerinin mobil uygulamada gösterilmesi.
+- Müzik tanıma işleminin test edilmesi.
+
+### Gerçekleştirilen Çalışmalar
+
+**Alper Karan**
+
+- Mikrofon izin kontrolü ve kullanıcı bilgilendirme mekanizmaları geliştirildi.
+- Minimum 3, maksimum 10 saniyelik ses kayıt sistemi oluşturuldu.
+- Kayıt süresinin ekranda gösterilmesi ve maksimum süre sonunda kaydın otomatik olarak durdurulması sağlandı.
+- Ses kaydını dinleme, durdurma ve temizleme özellikleri geliştirildi.
+- Her ses kaydı için benzersiz dosya adı oluşturulması sağlandı.
+- Android platformunda internet erişim izni tanımlandı.
+- Müzik tanıma ekranının görsel tasarımı iyileştirildi.
+
+**Halis Oğlakcı**
+
+- Müzik tanıma API'si ile iletişim kurulabilmesi için `RecognitionService` sınıfı oluşturuldu.
+- Kaydedilen ses dosyasının multipart POST isteğiyle Web API'ye gönderilmesi sağlandı.
+- API üzerinden gelen sonuçların işlenebilmesi için `RecognitionResult` veri modeli oluşturuldu.
+- Müzik tanıma sonuç ekranı oluşturularak şarkı adı, sanatçı, albüm ve Notera arşiv durumunun gösterilmesi sağlandı.
+- Müzik tanıma işlemi sırasında yükleniyor göstergesi ve buton kontrolleri eklendi.
+- Ses oynatma ayarları iyileştirildi.
+- Sunucu bağlantısı, zaman aşımı ve HTTP hataları için hata yönetimi geliştirildi.
+- Müzik tanıma sistemi Android emülatörü üzerinde test edildi.
+
+**Zamanlayıcılı Ses Kaydı – `recognition_screen.dart`**
+
+```dart
+_recordTimer = Timer.periodic(const Duration(seconds: 1), (timer) async {
+  if (!mounted) {
+    timer.cancel();
+    return;
+  }
+  setState(() => _elapsedSeconds++);
+
+  if (_elapsedSeconds >= _maxRecordSeconds) {
+    await _stopRecording(autoStopped: true);
+  }
+});
+```
+
+`recognition_screen.dart` dosyasında kullanılan `Timer.periodic()` yapısı sayesinde kayıt süresinin takip edilmesi ve 10 saniye sonunda kaydın otomatik olarak durdurulması sağlandı.
+
+**Müzik Tanıma API Bağlantısı – `recognition_service.dart`**
+
+```dart
+final uri = Uri.parse(
+  '${ApiConfig.baseUrl}/recognition/identify',
+);
+
+final request = http.MultipartRequest('POST', uri);
+
+request.files.add(
+  await http.MultipartFile.fromPath('audioFile', filePath),
+);
+```
+
+`recognition_service.dart` dosyasında kullanılan bu yapı sayesinde kaydedilen ses dosyasının multipart POST isteğiyle müzik tanıma API'sine gönderilmesi için gerekli istek hazırlandı.
+
+### Karşılaşılan Sorunlar ve Çözümleri
+
+- Kaydedilen sesin oynatılmasında yaşanan ses çıkışı sorunu, `AudioContext` kullanılarak Android ses ayarlarının düzenlenmesiyle giderildi.
+- Çok kısa veya uzun ses kayıtlarının önüne geçmek için minimum ve maksimum kayıt süreleri belirlendi.
+- Sunucu bağlantısı ve zaman aşımı gibi durumlar için kullanıcı bilgilendirme mekanizmaları oluşturuldu.
+- Müzik tanıma işlemi devam ederken birden fazla isteğin gönderilmesini önlemek için ilgili butonlar geçici olarak devre dışı bırakıldı.
+
+
+<br>
+<br>
+
+
